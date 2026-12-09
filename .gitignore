@@ -1,0 +1,53 @@
+/backend/users-api-git-backup/
+# Dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+build/
+.next/
+out/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Cache
+.cache/
+.parcel-cache/
+.eslintcache/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor settings
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+
+# Coverage reports
+coverage/
+
+# Python backend (if required)
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Local databases
+*.sqlite
+*.sqlite3
