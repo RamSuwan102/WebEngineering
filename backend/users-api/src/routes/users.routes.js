@@ -1,20 +1,16 @@
 import { Router } from 'express';
-import { UsersController } from '../controllers/users.controller.js';
-import { validateBody } from '../middleware/validate-body.js';
-import { validate } from '../validators/validate.js';
-import { validateCreateUser } from '../validators/user.schema.js';
+import { validateIdParam } from '../middleware/validate-id.js';
 
-const router = Router();
-const controller = new UsersController();
+export function createUsersRouter(controller) {
+  const router = Router();
 
-router.post(
-  '/',
-  validateBody(validate(validateCreateUser)),
-  controller.createUser
-);
+  router.param('id', validateIdParam);
 
-router.get('/', controller.getUsers);
+  router.get('/', controller.list);
+  router.get('/:id', controller.getById);
+  router.post('/', controller.create);
+  router.patch('/:id', controller.update);
+  router.delete('/:id', controller.remove);
 
-router.get('/:id', controller.getUserById);
-
-export default router;
+  return router;
+}

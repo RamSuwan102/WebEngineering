@@ -1,46 +1,42 @@
-import { UsersService } from '../services/users.service.js';
-
 export class UsersController {
-  constructor(service = new UsersService()) {
-    this.service = service;
+  constructor(usersService) {
+    this.usersService = usersService;
   }
 
-  createUser = async (req, res, next) => {
-    try {
-      const user = await this.service.createUser(req.body);
+  list = async (req, res) => {
+    const result = await this.usersService.list(req.query);
+    const { page, limit, total, totalPages } = result.meta;
+    const base = `${req.baseUrl}?limit=${limit}`;
 
-      res.status(201).json({
-        success: true,
-        data: user,
-      });
-    } catch (error) {
-      next(error);
-    }
+    res.json({
+      ...result,
+      links: {
+        self: `${base}&page=${page}`,
+        first: `${base}&page=1`,
+        last: `${base}&page=${totalPages}`,
+        ...(page > 1 ? { prev: `${base}&page=${page - 1}` } : {}),
+        ...(page < totalPages ? { next: `${base}&page=${page + 1}` } : {}),
+      },
+    });
   };
 
-  getUsers = async (req, res, next) => {
-    try {
-      const users = await this.service.getUsers();
-
-      res.status(200).json({
-        success: true,
-        data: users,
-      });
-    } catch (error) {
-      next(error);
-    }
+  getById = async (req, res) => {
+    res.json({ data: await this.usersService.getById(req.params.id) });
   };
 
-  getUserById = async (req, res, next) => {
-    try {
-      const user = await this.service.getUserById(req.params.id);
+  create = async (req, res) => {
+    const user = await this.usersService.create(req.body);
+    res.status(201).location(`${req.baseUrl}/${user.id}`).json({ data: user });
+  };
 
-      res.status(200).json({
-        success: true,
-        data: user,
-      });
-    } catch (error) {
-      next(error);
-    }
+  update = async (req, res) => {
+    res.json({
+      data: await this.usersService.update(req.params.id, req.body),
+    });
+  };
+
+  remove = async (req, res) => {
+    await this.usersService.remove(req.params.id);
+    res.status(204).end();
   };
 }
