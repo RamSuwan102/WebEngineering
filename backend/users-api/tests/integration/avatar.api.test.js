@@ -149,6 +149,7 @@ describe('Direct-to-S3 upload with presigned URLs (S3 replaced by MemoryStorage)
       .send({ key: 'incoming/some-other-user/abc' });
     expect(res.status).toBe(403);
   });
+  
 
   it('400 and cleanup when the uploaded object is not an image', async () => {
     const { body } = await request(app).post(`${avatarUrl(sita.user.id)}/presign`).set(bearer(sita.token)).send({ contentType: 'image/png', size: 20 });

@@ -1,86 +1,53 @@
-import {
-  isString,
-  isEmail,
-  isStrongPassword,
-} from './rules.js';
-import { validate } from './validate.js';
+import { z } from 'zod';
 
-const createUserErrors = (data) => {
-  const errors = [];
+// Names: letters (any language), spaces, apostrophes, dots and hyphens — so "<script>" can't get in.
+// This is ALLOW-listing: describe what is valid instead of trying to list every bad character.
+const name = z
+  .string()
+  .trim()
+  .min(1, 'must not be empty')
+  .max(50)
+  .regex(/^[\p{L}\p{M}' .-]+$/u, 'may only contain letters, spaces, apostrophes, dots and hyphens');
 
-  if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    return [{ field: 'body', message: 'Request body must be an object' }];
-  }
+const email = z.string().trim().toLowerCase().max(254).pipe(z.email('must be a valid email address'));
 
-  if (!isString(data.firstName) || data.firstName.trim().length < 2) {
-    errors.push({ field: 'firstName', message: 'First name must be at least 2 characters' });
-  }
+const password = z
+  .string()
+  .min(8, 'must be 8-72 characters long')
+  .max(72, 'must be 8-72 characters long')
+  .regex(/[A-Za-z]/, 'must contain at least one letter')
+  .regex(/\d/, 'must contain at least one digit');
 
-  if (!isString(data.lastName) || data.lastName.trim().length < 2) {
-    errors.push({ field: 'lastName', message: 'Last name must be at least 2 characters' });
-  }
+const phone = z.string().trim().regex(/^\+?[0-9][0-9\s-]{6,19}$/, 'must be a valid phone number, e.g. +977-9800000000');
 
-  if (!isEmail(data.email)) {
-    errors.push({ field: 'email', message: 'Valid email is required' });
-  }
+const pastDate = z.iso
+  .date('must be a real date in YYYY-MM-DD format')
+  .refine((value) => new Date(value) < new Date(), 'must be in the past');
 
-  if (!isStrongPassword(data.password)) {
-    errors.push({ field: 'password', message: 'Password must be at least 8 characters' });
-  }
+const text = (max) => z.string().trim().min(1, 'must not be empty').max(max);
 
-  if ('role' in data) {
-    errors.push({ field: 'role', message: 'Role cannot be set during registration' });
-  }
+// strictObject = unknown keys are an ERROR (stops mass assignment like { "role": "admin" }).
+const address = z.strictObject({
+  street: text(120),
+  city: text(80),
+  postalCode: text(20).optional(),
+  country: text(80),
+});
 
-  return errors;
-};
+export const createUserSchema = z.strictObject({
+  firstName: name,
+  lastName: name,
+  email,
+  password,
+  phone: phone.optional(),
+  dateOfBirth: pastDate.optional(),
+  address: address.optional(),
+});
 
-const updateUserErrors = (data) => {
-  const errors = [];
+// PATCH: every field optional, password not allowed here, and at least one field required.
+export const updateUserSchema = createUserSchema
+  .omit({ password: true })
+  .partial()
+  .refine((body) => Object.keys(body).length > 0, 'Provide at least one field to update');
 
-  if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    return [{ field: 'body', message: 'Request body must be an object' }];
-  }
-
-  for (const field of ['firstName', 'lastName']) {
-    if (field in data && (!isString(data[field]) || data[field].trim().length < 2)) {
-      errors.push({ field, message: `${field} must be at least 2 characters` });
-    }
-  }
-
-  if ('email' in data && !isEmail(data.email)) {
-    errors.push({ field: 'email', message: 'Valid email is required' });
-  }
-
-  return errors;
-};
-
-export const createUserSchema = validate(createUserErrors);
-export const updateUserSchema = validate(updateUserErrors);
-
-export const validateCreateUser = (data) => {
-  const errors = [];
-
-  if (!isString(data.name) || data.name.trim().length < 2) {
-    errors.push({
-      field: 'name',
-      message: 'Name must be at least 2 characters',
-    });
-  }
-
-  if (!isEmail(data.email)) {
-    errors.push({
-      field: 'email',
-      message: 'Valid email is required',
-    });
-  }
-
-  if (!isStrongPassword(data.password)) {
-    errors.push({
-      field: 'password',
-      message: 'Password must be at least 8 characters',
-    });
-  }
-
-  return errors;
-};
+export { email, password };
