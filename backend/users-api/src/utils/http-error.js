@@ -16,8 +16,11 @@ export const unauthorized = (
 export const forbidden = (
   detail = 'You are not allowed to perform this action',
 ) => new HttpError(403, 'Forbidden', detail);
-export const badRequest = (detail = 'Bad Request') =>
-  new HttpError(400, 'Bad Request', detail);
+export const badRequest = (detail = 'Bad Request', errors = null) => {
+  const error = new HttpError(400, 'Bad Request', errors ?? detail);
+  if (errors) error.detail = detail;
+  return error;
+};
 export const conflict = (detail = 'Resource already exists') =>
   new HttpError(409, 'Conflict', detail);
 export const notFound = (detail = 'Resource not found') =>
