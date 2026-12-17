@@ -15,6 +15,8 @@ import { TokenService } from './services/token.service.js';
 import { UsersService } from './services/users.service.js';
 import { LocalDiskStorage } from './storage/local-disk.storage.js';
 import { S3Storage } from './storage/s3.storage.js';
+import { createPool } from './db/pool.js';
+import { migrate } from './db/migrate.js';
 
 // Pick the storage implementation from config. Both have the same methods (put/get/delete/...).
 function createStorage(uploads) {
@@ -24,7 +26,9 @@ function createStorage(uploads) {
 
 // Composition root. `overrides` lets tests swap pieces (fake hasher, fake GitHub fetch, ...).
 export function createContainer(overrides = {}) {
-  const usersRepository = overrides.usersRepository ?? new UsersRepository();
+  const pool = overrides.pool ?? createPool();
+  const usersRepository =
+    overrides.usersRepository ?? new UsersRepository(pool);
   const refreshTokensRepository = overrides.refreshTokensRepository ?? new RefreshTokensRepository();
 
   const usersService =
@@ -41,6 +45,8 @@ export function createContainer(overrides = {}) {
   const security = { ...config.security, ...overrides.security };
 
   return {
+     pool,
+  
     usersRepository,
     refreshTokensRepository,
     usersService,

@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { createContainer } from '../src/container.js';
+import { pool } from './setup.js';
 
 // Fast fake password hashing so tests don't spend ~50 ms per scrypt call.
 export const fakeHash = async (plain) => `fake:${plain}`;
@@ -12,8 +13,15 @@ export const RAM = { firstName: 'Ram', lastName: 'Thapa', email: 'ram@example.co
 
 // A fresh app + empty store for every test, with one admin already created.
 export async function buildTestApp(overrides = {}) {
-  const container = createContainer({ hashPassword: fakeHash, verifyPassword: fakeVerify, ...overrides });
-  const admin = await container.usersService.create(ADMIN, { role: 'admin' });
+ const container = createContainer({
+  pool,
+  hashPassword: fakeHash,
+  verifyPassword: fakeVerify,
+  ...overrides,
+});
+  const admin =
+    (await container.usersRepository.findByEmail(ADMIN.email)) ??
+    (await container.usersService.create(ADMIN, { role: 'admin' }));
   return { app: createApp(container), container, admin };
 }
 

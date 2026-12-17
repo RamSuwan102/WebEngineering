@@ -17,6 +17,7 @@ export const config = Object.freeze({
   isTest: process.env.NODE_ENV === 'test',
   port: toInt(process.env.PORT, 3000),
   host: process.env.HOST ?? '127.0.0.1',
+  databaseUrl: process.env.DATABASE_URL,
   bodyLimit: process.env.BODY_LIMIT ?? '100kb',
 
   auth: {
